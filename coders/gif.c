@@ -1676,6 +1676,27 @@ static MagickBooleanType WriteGIFImage(const ImageInfo *image_info,Image *image,
   page.height=image->rows;
   if (image->page.height > page.height)
     page.height=image->page.height;
+  if ((image->page.width == 0) || (image->page.height == 0))
+    {
+      const Image
+        *next;
+
+      /*
+        The virtual canvas is unset, make it large enough for each frame.
+      */
+      for (next=image; next != (const Image *) NULL; )
+      {
+        page.width=MagickMax(page.width,MagickMax(next->page.width,
+          next->columns+(size_t) MagickMax(next->page.x,0)));
+        page.height=MagickMax(page.height,MagickMax(next->page.height,
+          next->rows+(size_t) MagickMax(next->page.y,0)));
+        if (write_info->adjoin == MagickFalse)
+          break;
+        next=GetNextImageInList(next);
+      }
+      page.width=MagickMin(page.width,65535UL);
+      page.height=MagickMin(page.height,65535UL);
+    }
   page.x=image->page.x;
   page.y=image->page.y;
   (void) WriteBlobLSBShort(image,(unsigned short) page.width);
